@@ -439,16 +439,55 @@ routes.news = {
   },
 };
 
-// 리뷰는 구글 폼으로(앱 SettingsReview와 같은 폼). 메일 주소는 어느 쪽에도 나오지 않는다
+// 리뷰는 구글 폼으로(앱 SettingsReview와 같은 폼). 메일 주소는 어느 쪽에도 나오지 않는다.
+// 앱처럼 화면 안에서 바로 보내고, 무작위 답장 번호를 기기 정보 칸 끝에 붙인다. 답은 config replies.json(ReviewReplies.kt와 같은 형식).
 const REVIEW_FORM = "1FAIpQLSfZUOEvlvL_N4pbtNwYheVMKKKuWBMYp25_raw2Wy7I7oVJvg";
+const REPLY_ABC = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const newReplyId = () => { const r = crypto.getRandomValues(new Uint32Array(8)); const s = [...r].map((n) => REPLY_ABC[n % REPLY_ABC.length]).join(""); return s.slice(0, 4) + "-" + s.slice(4); };
+let reviewReplies = null;
 routes.review = {
   title: "리뷰 남기기", sub: true, tab: "setup",
   html() {
     const ua = navigator.userAgent, dev = /iPhone|iPad/.test(ua) ? "아이폰" : /Android/.test(ua) ? "안드로이드" : "PC";
     const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
     const info = `웹앱 · ${dev}${standalone ? " · 홈 화면" : " · 브라우저"}`;
-    return `<section class="card"><h2>✍️ 리뷰·건의</h2>
-      <p class="sub">불편한 점이나 바라는 기능을 구글 폼으로 보내 주세요. 로그인·메일 주소 없이 익명으로 가요. 같이 가는 정보: <b>${esc(info)}</b></p>
-      <a class="btn" href="https://docs.google.com/forms/d/e/${REVIEW_FORM}/viewform?usp=pp_url&entry.1721073330=${enc(info)}" target="_blank" rel="noopener">구글 폼 열기</a></section>`;
+    const mine = store.get("myReviews", []);
+    const rep = reviewReplies || {};
+    return `<section class="card"><h2>리뷰·건의</h2>
+      <p class="sub">불편한 점이나 바라는 기능을 알려 주세요. 이름·메일 주소 없이 적은 내용과 <b>${esc(info)}</b>, 무작위 답장 번호만 가요. 답을 드리면 이 브라우저에만 보여요.</p>
+      <textarea id="rvText" rows="5" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:inherit" placeholder="예: 학사일정이 안 바뀌어요 / 도서관 좌석도 알림 받고 싶어요"></textarea>
+      <button class="btn" id="rvSend" data-info="${esc(info)}">보내기</button>
+      <p class="sub" id="rvMsg"></p></section>`
+      + (mine.length ? `<section class="card"><h2>보낸 리뷰</h2>${mine.slice(0, 10).map((m) => {
+        const r = rep[m.id];
+        return `<div style="margin:10px 0"><div>${esc(m.p)}</div>` + (r && r.text
+          ? `<div class="sub" style="color:var(--primary);font-weight:700">답변${r.date ? " · " + esc(r.date) : ""}</div><div>${esc(r.text)}</div>`
+          : `<div class="sub">답장 번호 ${esc(m.id)} · 아직 답이 없어요</div>`) + `</div>`;
+      }).join("")}</section>` : "");
+  },
+  async after() {
+    $("#rvSend").onclick = async () => {
+      const text = $("#rvText").value.trim();
+      if (!text) { $("#rvMsg").textContent = "내용을 적어 주세요."; return; }
+      const id = newReplyId();
+      const body = new URLSearchParams({ "entry.2034191663": text, "entry.322211370": "", "entry.1721073330": `${$("#rvSend").dataset.info} · 답장 ${id}` });
+      $("#rvSend").disabled = true;
+      try {
+        // 구글 폼은 CORS를 열지 않아 응답을 읽을 수 없다(no-cors). 네트워크 오류만 잡힌다.
+        await fetch(`https://docs.google.com/forms/d/e/${REVIEW_FORM}/formResponse`, { method: "POST", mode: "no-cors", body });
+        store.set("myReviews", [{ id, at: Date.now(), p: text.slice(0, 60) }, ...store.get("myReviews", [])]);
+        render();
+        setTimeout(() => { if ($("#rvMsg")) $("#rvMsg").textContent = "보냈어요. 답을 드리면 여기에 보여요. 고마워요!"; }, 0);
+      } catch {
+        $("#rvSend").disabled = false;
+        $("#rvMsg").textContent = "보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.";
+      }
+    };
+    if (reviewReplies || !store.get("myReviews", []).length) return;
+    try {
+      const j = await (await fetch("https://raw.githubusercontent.com/vkagovkago/pknu-notice-config/main/replies.json?t=" + Math.floor(Date.now() / 3e5))).json();
+      reviewReplies = j.replies || {};
+      if (location.hash === "#review") render();
+    } catch {}
   },
 };
