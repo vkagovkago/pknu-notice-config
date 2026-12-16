@@ -21,7 +21,7 @@ table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nu
 th { text-align: right; font-weight: 600; color: var(--sub); font-size: 12px; padding: 0 8px 8px; border-bottom: 1px solid var(--line); }
 th:first-child, td:first-child { text-align: left; }
 td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line); }
-td.bar { width: 34%; }
+td.bar { width: 26%; }
 td.bar i { display: block; height: 8px; background: var(--accent); border-radius: 4px; min-width: 2px; }
 td.zero { color: #b8bab4; }
 tr.week td { border-bottom-color: #cfcfc8; }
@@ -32,13 +32,13 @@ tr.week td { border-bottom-color: #cfcfc8; }
   <p class="note" id="as">불러오는 중</p>
   <div class="big" id="big"></div>
   <table>
-    <thead><tr><th>날짜</th><th>받은 수</th><th>누적</th><th>앱 연 기기</th><th></th></tr></thead>
+    <thead><tr><th>날짜</th><th>새 기기</th><th>누적 기기</th><th>앱 연 기기</th><th></th><th>받은 수</th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
   <p class="note" style="margin-top:20px">
-    받은 수: 다운로드 페이지(download/)를 연 횟수. 2026-12-16부터 셉니다.<br>
+    새 기기: 앱이 처음 센 기기. 기기마다 처음 연 날은 기록되지 않아서, 버전별 첫 기기 수를 그 버전이 처음 열린 날부터 차례로 나눠 넣은 추정값입니다. 누적 합계는 정확합니다.<br>
     앱 연 기기: 그날 앱을 연 기기 수(하루 한 번). 설정에서 사용자 수 보내기를 끈 기기는 빠집니다.<br>
-    설치 기기: 앱이 처음 센 기기 수(재설치하면 다시 셉니다).
+    받은 수: 다운로드 페이지(download/)를 연 횟수. 2026-12-16부터 셉니다.
   </p>
 </main>
 <script>
@@ -55,8 +55,21 @@ async function main() {
   // downloads 문서는 칸 이름이 날짜(v2026_12_16)
   const dl = {};
   for (const [k, v] of Object.entries(docs.downloads || {})) dl[k.slice(1).replace(/_/g, "-")] = v;
-  const opens = {};
-  for (const [k, v] of Object.entries(docs)) if (/^d\d{4}-\d\d-\d\d$/.test(k)) opens[k.slice(1)] = sum(v);
+  const daily = {};
+  for (const [k, v] of Object.entries(docs)) if (/^d\d{4}-\d\d-\d\d$/.test(k)) daily[k.slice(1)] = v;
+  const opens = Object.fromEntries(Object.entries(daily).map(([d, v]) => [d, sum(v)]));
+  // 새 기기 추정: devices의 버전별 수를 그 버전이 열린 날에 앞에서부터 그날 연 수만큼 채워 넣는다
+  const fresh = {};
+  const dayList = Object.keys(daily).sort();
+  for (const [ver, n] of Object.entries(docs.devices || {})) {
+    let left = n;
+    for (const d of dayList) {
+      if (left <= 0) break;
+      const take = Math.min(left, daily[d][ver] || 0);
+      if (take) { fresh[d] = (fresh[d] || 0) + take; left -= take; }
+    }
+    if (left > 0 && dayList[0]) fresh[dayList[0]] = (fresh[dayList[0]] || 0) + left;
+  }
 
   const today = kst(Date.now());
   const days = Object.keys({ ...dl, ...opens }).sort();
@@ -64,25 +77,26 @@ async function main() {
   const all = [];
   for (let t = Date.parse(first + "T00:00:00Z"); kst(t - 9 * 3600e3) <= today; t += 864e5) all.push(new Date(t).toISOString().slice(0, 10));
 
-  let cum = 0;
+  let cum = 0, dlCum = 0;
   const cumOf = {};
-  for (const d of all) cumOf[d] = cum += dl[d] || 0;
+  for (const d of all) { cumOf[d] = cum += fresh[d] || 0; dlCum += dl[d] || 0; }
   const maxOpen = Math.max(1, ...Object.values(opens));
 
   document.getElementById("big").innerHTML = [
-    [cum, "누적 받은 수", true],
-    [dl[today] || 0, "오늘 받은 수"],
-    [sum(docs.devices || {}), "설치 기기 (누적)"],
+    [cum, "누적 기기", true],
+    [fresh[today] || 0, "오늘 새 기기"],
     [opens[today] || 0, "오늘 앱 연 기기"],
+    [dlCum, "받은 수 (12/16부터)"],
   ].map(([n, l, a]) => `<div><b${a ? ' class="accent"' : ""}>${n.toLocaleString()}</b><span>${l}</span></div>`).join("");
 
   document.getElementById("rows").innerHTML = all.reverse().map(d => {
     const w = new Date(d + "T00:00:00Z").getUTCDay();
-    const n = dl[d] || 0, o = opens[d] || 0;
+    const n = dl[d] || 0, o = opens[d] || 0, f = fresh[d] || 0;
     const counted = d >= "2026-12-16";
     return `<tr class="${w === 1 ? "week" : ""}"><td>${d.slice(5).replace("-", ".")} (${WD[w]})</td>` +
-      `<td class="${n ? "" : "zero"}">${counted ? n : "-"}</td><td class="${counted ? "" : "zero"}">${counted ? cumOf[d] : "-"}</td>` +
-      `<td class="${o ? "" : "zero"}">${o}</td><td class="bar"><i style="width:${o / maxOpen * 100}%"></i></td></tr>`;
+      `<td class="${f ? "" : "zero"}">${f}</td><td>${cumOf[d]}</td>` +
+      `<td class="${o ? "" : "zero"}">${o}</td><td class="bar"><i style="width:${o / maxOpen * 100}%"></i></td>` +
+      `<td class="${n ? "" : "zero"}">${counted ? n : "-"}</td></tr>`;
   }).join("");
   document.getElementById("as").textContent = "기준 " + new Date().toLocaleString("ko-KR") + " · 새로고침하면 최신 숫자";
 }
