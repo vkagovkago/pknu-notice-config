@@ -66,7 +66,7 @@ jobs:
           # 같은 버전이면 지난 배포본에서 가져온다 — 30분마다 릴리스에서 받으면 다운로드 수가 부풀려진다
           curl -sfL "https://vkagovkago.github.io/pknu-notice-config/apk/$E" -o "site/apk/$F"             || curl -sfL https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk -o "site/apk/$F"
           printf '%s' "$E" > site/apk/latest.txt
-          # 받기 페이지(처음 열 때만 바로 받고, 같은 버전을 다시 열면 버튼만. 아이폰은 iphone/ 안내)
+          # 받기 페이지(버튼을 눌러야 받는다. 아이폰은 iphone/ 안내)
           python -c "import sys; t=open('tools/download.html',encoding='utf-8').read(); open('site/download/index.html','w',encoding='utf-8').write(t.replace('__E__',sys.argv[1]).replace('__F__',sys.argv[2]))" "$E" "$F"
       - name: 날짜별 기기 총수 (stats.html·통계 위젯용)
         run: |

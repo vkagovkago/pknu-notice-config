@@ -21,35 +21,27 @@ a { color: var(--blue); }
 <main>
   <img src="../icons/icon-192.png" alt="">
   <h1>부경대 공지알리미</h1>
-  <p id="msg">안드로이드 앱(APK)이에요.</p>
+  <p id="msg">안드로이드 앱(APK)이에요. 버튼을 누르면 받아요.</p>
   <a class="btn" id="a" href="../apk/__E__">__F__ 받기</a>
   <p id="ios">아이폰이라면 <a href="../iphone/">아이폰에서 쓰는 방법</a>을 보세요.</p>
 </main>
 <script>
-// 처음 열 때만 바로 받는다. 같은 버전을 이미 받았으면 다시 열어도 버튼만 보여 준다(12-18 사용자 요청).
-// 페이지가 휴대폰 브라우저에 남아 예전 버전으로 보내는 일이 있어 latest.txt를 새로 읽는다.
+// 자동으로 받지 않고 버튼을 눌러야 받는다(12-18 사용자 요청: 다시 열 때마다 다운로드가 떠 불편).
+// 페이지가 휴대폰 브라우저에 남아 예전 버전을 가리키는 일이 있어 latest.txt를 새로 읽어 버튼을 맞춘다.
 var a = document.getElementById("a"), msg = document.getElementById("msg");
-// 받을 때마다 Firestore stats/downloads의 오늘 칸(v2026_12_18)을 +1. 통계는 stats.html
-function count() {
+// 버튼을 누를 때마다 Firestore stats/downloads의 오늘 칸(v2026_12_18)을 +1. 통계는 stats.html
+a.onclick = function () {
   fetch("https://firestore.googleapis.com/v1/projects/pknu-notice/databases/(default)/documents:commit?key=AIzaSyDiXaW50y80tfsr1Bp_LtlKQwOyZp2miLI", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ writes: [{ transform: { document: "projects/pknu-notice/databases/(default)/documents/stats/downloads", fieldTransforms: [{ fieldPath: "v" + new Date(Date.now() + 324e5).toISOString().slice(0, 10).replace(/-/g, "_"), increment: { integerValue: "1" } }] } }] }) }).catch(function () {});
-}
-a.onclick = count;
-var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && "ontouchend" in document);
-if (ios) {
+};
+if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && "ontouchend" in document)) {
   msg.textContent = "아이폰에는 안드로이드 앱(APK)을 설치할 수 없어요. 아래 방법으로 쓸 수 있어요.";
   a.href = "../iphone/"; a.textContent = "아이폰에서 쓰기"; a.onclick = null;
   document.getElementById("ios").hidden = true;
 } else {
   fetch("../apk/latest.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (f) {
-    f = f.trim() || "__E__";
-    a.href = "../apk/" + f; a.textContent = decodeURIComponent(f) + " 받기";
-    var seen; try { seen = localStorage.getItem("downloaded"); } catch (e) {}
-    if (seen === f) { msg.textContent = "이 버전은 이 기기에서 이미 받았어요. 다시 받으려면 버튼을 누르세요."; return; }
-    try { localStorage.setItem("downloaded", f); } catch (e) {}
-    msg.textContent = "다운로드를 시작했어요. 시작되지 않으면 버튼을 누르세요.";
-    count();
-    location.replace(a.href);
+    f = f.trim();
+    if (f) { a.href = "../apk/" + f; a.textContent = decodeURIComponent(f) + " 받기"; }
   }).catch(function () {});
 }
 </script>
