@@ -888,6 +888,7 @@ routes.setup = {
         ${menuRow("#review", "review", "리뷰 남기기", "불편한 점·원하는 기능 보내기")}
         ${menuRow("#news", "history", "변경 내역", "앱에 새로 생긴 기능")}
         ${menuRow("#about", "info", "앱 정보", "비공식 앱 안내, 개인정보, 안드로이드 앱")}
+        ${typeof NATIVE !== "undefined" && NATIVE ? "" : menuRow("iphone/", "link", "아이폰에서 쓰기", "위젯, 새 공지 알림, 공지 본문까지 (Scriptable)")}
       </div>
       <p class="note">부경대학교와 무관한 개인 제작 앱이에요 · 웹앱</p>`;
   },
