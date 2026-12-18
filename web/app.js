@@ -889,6 +889,7 @@ routes.setup = {
         ${menuRow("#news", "history", "변경 내역", "앱에 새로 생긴 기능")}
         ${menuRow("#about", "info", "앱 정보", "비공식 앱 안내, 개인정보, 안드로이드 앱")}
         ${typeof NATIVE !== "undefined" && NATIVE ? "" : menuRow("iphone/", "link", "아이폰에서 쓰기", "위젯, 새 공지 알림, 공지 본문까지 (Scriptable)")}
+        ${menuRow("download/", "save", "안드로이드 앱 설치", "APK 받기, 설치 방법 안내")}
       </div>
       <p class="note">부경대학교와 무관한 개인 제작 앱이에요 · 웹앱</p>`;
   },
