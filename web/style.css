@@ -233,3 +233,10 @@ body.root main { padding-top: calc(20px + env(safe-area-inset-top)); }
 .meal2:first-child { margin-top: 0; }
 .meal2 b { font-size: 11px; }
 .meal2 p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; }
+
+/* 공지 본문(Scriptable 앱 안에서만, bridge.js) */
+.nb { margin: 10px 0; line-height: 1.65; word-break: break-word; }
+.nt { overflow-x: auto; margin: 10px 0; }
+.nt table { border-collapse: collapse; font-size: 13px; }
+.nt td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; min-width: 60px; }
+.ni { display: block; max-width: 100%; height: auto; margin: 10px auto; border-radius: 8px; }
