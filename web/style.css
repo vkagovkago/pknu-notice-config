@@ -240,3 +240,19 @@ body.root main { padding-top: calc(20px + env(safe-area-inset-top)); }
 .nt table { border-collapse: collapse; font-size: 13px; }
 .nt td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; min-width: 60px; }
 .ni { display: block; max-width: 100%; height: auto; margin: 10px auto; border-radius: 8px; }
+
+/* 빈 강의실 시간대(앱 1.22) */
+.rtime { font-size: 20px; font-weight: 700; margin: 6px 0 2px; }
+.rrange { position: relative; height: 28px; }
+.rrange input { position: absolute; left: 0; right: 0; width: 100%; margin: 0; pointer-events: none; background: none; -webkit-appearance: none; appearance: none; height: 28px; }
+.rrange input::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); border: 0; }
+.rrange input::-moz-range-thumb { pointer-events: auto; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); border: 0; }
+.rrange::before { content: ""; position: absolute; left: 11px; right: 11px; top: 12px; height: 4px; border-radius: 2px; background: var(--line); }
+.rscale { position: relative; height: 16px; margin: 0 11px 10px; font-size: 10.5px; color: var(--sub); }
+.rscale span { position: absolute; transform: translateX(-50%); }
+.rrow { cursor: pointer; }
+.rrow b { width: 56px; flex: none; }
+.dbar { position: relative; flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.dbar i { position: absolute; top: 0; bottom: 0; background: #B9BEC6; }
+.dbar i.pick { background: var(--primary); opacity: .35; }
+.rrow .sub { width: 48px; text-align: right; flex: none; }

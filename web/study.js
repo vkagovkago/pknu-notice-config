@@ -319,41 +319,61 @@ routes.wizard = {
 // ================= 빈 강의실 (config 저장소 rooms.json, 앱 EmptyRooms) =================
 const buildingOf = (room) => room.split("-")[0];
 const buildingOrder = (a, b) => a[0].localeCompare(b[0]) || (parseInt(a.slice(1)) || 0) - (parseInt(b.slice(1)) || 0);
+// 앱 1.22 EmptyRoomScreen: 시간대는 30분 단위 09~22시, 하루 종일 빈 방은 번호만, 수업 사이에 비는 방은 하루 막대로
+const ROOM_START = 540, ROOM_END = 1320;
+const roomNowRange = (m = nowMinute()) => { const s = m - (m % 30); const a = s >= ROOM_START && s < ROOM_END ? s : ROOM_START; return [a, Math.min(a + 60, ROOM_END)]; };
+const roomX = (m) => ((Math.min(Math.max(m, ROOM_START), ROOM_END) - ROOM_START) / (ROOM_END - ROOM_START)) * 100;
+const dayBar = (slots, from, to) => `<div class="dbar"><i class="pick" style="left:${roomX(from)}%;width:${roomX(to) - roomX(from)}%"></i>${slots.map((x) => `<i style="left:${roomX(x[1])}%;width:${roomX(x[2]) - roomX(x[1])}%"></i>`).join("")}</div>`;
 routes.rooms = {
   title: "빈 강의실", sub: true, tab: "campus",
   src: "https://irumi.pknu.ac.kr/nxui/launch.html?screenid=Phone_screen_quick&menuId=U020913", // 이루미 개설 강좌
   html() { return '<div id="rv"><div class="empty">불러오는 중…</div></div>'; },
   async after() {
-    let rd;
+    let rd, names = {};
     try { rd = await load("rooms"); } catch { if (current === "rooms") $("#rv").innerHTML = '<div class="empty">강의실 자료를 받지 못했어요</div>'; return; }
+    try { (await load("buildings")).items.forEach((b) => (names[b.no] = b.name)); } catch {}
     if (current !== "rooms") return;
     const blds = [...new Set(Object.keys(rd.rooms).map(buildingOf))].sort(buildingOrder);
-    const di = Math.min(dayIndex(), 5), m = nowMinute();
-    const from = m >= 540 && m < 1260 ? m - (m % 10) : 540;
+    const today = () => (dayIndex() >= 5 ? 0 : dayIndex()); // 주말엔 월요일(앱과 같게)
+    // 처음엔 내 시간표에서 가장 자주 가는 건물
+    const cnt = {}; termClasses().forEach((c) => c.room?.includes("-") && (cnt[buildingOf(c.room)] = (cnt[buildingOf(c.room)] || 0) + 1));
+    const mine = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0];
     const st = store.get("roomsPick", {});
-    $("#rv").innerHTML = `${rd.term !== termKey() ? `<p class="note">⚠ ${termLabel(rd.term)} 시간표 기준이에요. 새 학기 자료는 개강 뒤 올라와요.</p>` : ""}
-      <div class="grid2"><select id="rb">${blds.map((b) => `<option ${b === st.b ? "selected" : ""}>${b}</option>`).join("")}</select>
-        <select id="rd">${DAYS.slice(0, 6).map((x, i) => `<option value="${i}" ${i === di ? "selected" : ""}>${x}요일</option>`).join("")}</select></div>
-      <div class="grid2"><input type="time" id="rf" value="${hm(from)}">
-        <select id="rl">${[[50, "50분"], [75, "1시간 15분"], [120, "2시간"], [180, "3시간"]].map(([v, l]) => `<option value="${v}" ${+st.l === v ? "selected" : ""}>${l} 동안</option>`).join("")}</select></div>
-      <div id="rbl" class="btns" style="margin-bottom:10px"></div>
-      <section class="card list" id="rlist"></section>
-      <p class="note">"비었다" = 그 시간에 잡힌 수업이 없다는 뜻이에요. 동아리·시험·보강처럼 강의계획서에 없는 사용은 몰라요. 자료 기준 ${esc(rd.generated || "")}</p>`;
+    let b = [st.b, mine].find((x) => blds.includes(x)) || blds[0], day = today(), [from, to] = roomNowRange();
+    const lbl = (x) => (names[x] ? `${x} ${names[x]}` : x);
+    $("#rv").innerHTML = `<div style="display:flex;gap:8px;align-items:center"><select id="rb" style="flex:1">${blds.map((x) => `<option value="${x}" ${x === b ? "selected" : ""}>${esc(lbl(x))}</option>`).join("")}</select>
+        <button class="btn ghost small" id="rnow">지금</button></div>
+      <div class="chips" id="rdays">${DAYS.slice(0, 6).map((x, i) => `<button class="chip" data-d="${i}">${x}</button>`).join("")}</div>
+      <div class="rtime" id="rt"></div>
+      <div class="rrange"><input type="range" id="rf" min="${ROOM_START}" max="${ROOM_END}" step="30" aria-label="시작"><input type="range" id="rto" min="${ROOM_START}" max="${ROOM_END}" step="30" aria-label="끝"></div>
+      <div class="rscale">${[9, 12, 15, 18, 21].map((h) => `<span style="left:${roomX(h * 60)}%">${h}시</span>`).join("")}</div>
+      ${rd.term !== termKey() ? '<p class="note" style="color:var(--red,#d33)">이번 학기 자료가 아직 없어서 지난 자료로 보여줘요.</p>' : ""}
+      <div id="rlist"></div>
+      <p class="note">${esc(termLabel(rd.term))} 강의계획서 기준이에요. 동아리·시험·보강 같은 다른 사용은 알 수 없어요. 방을 누르면 길찾기.</p>`;
     const draw = () => {
-      const b = $("#rb").value, day = DAY_KEYS[+$("#rd").value], s = toMin($("#rf").value || "09:00"), e = s + +$("#rl").value;
-      store.set("roomsPick", { b, l: $("#rl").value });
-      $("#rbl").innerHTML = roomLinks(b + "-");
+      store.set("roomsPick", { b });
+      $("#rf").value = from; $("#rto").value = to;
+      $("#rt").textContent = `${hm(from)} ~ ${hm(to)}`;
+      view.querySelectorAll("[data-d]").forEach((c) => c.classList.toggle("on", +c.dataset.d === day));
+      const dk = DAY_KEYS[day];
       const free = Object.entries(rd.rooms).filter(([r]) => buildingOf(r) === b).map(([room, slots]) => {
-        const today = slots.filter((x) => x[0] === day);
-        if (today.some((x) => x[1] < e && x[2] > s)) return null;
-        const next = today.filter((x) => x[1] >= e).map((x) => x[1]);
-        return { room, next: next.length ? Math.min(...next) : null };
-      }).filter(Boolean).sort((a, b2) => (b2.next ?? 1e9) - (a.next ?? 1e9) || a.room.localeCompare(b2.room));
-      $("#rlist").innerHTML = `<h2>${b} · ${hm(s)}~${hm(e)} 빈 강의실 ${free.length}곳</h2>`
-        + (free.map((f) => `<div class="row"><div class="grow"><b>${esc(f.room)}</b></div><span class="sub">${f.next == null ? "그날 남은 수업 없음" : "다음 수업 " + hm(f.next)}</span></div>`).join("")
-          || '<div class="empty">이 시간엔 빈 강의실이 없어요</div>');
+        const s = slots.filter((x) => x[0] === dk);
+        if (s.some((x) => x[1] < to && x[2] > from)) return null;
+        const next = s.filter((x) => x[1] >= to).map((x) => x[1]);
+        return { room, slots: s, next: next.length ? Math.min(...next) : null };
+      }).filter(Boolean).sort((a, c) => (c.next ?? 1e9) - (a.next ?? 1e9) || a.room.localeCompare(c.room));
+      const allDay = free.filter((f) => !f.slots.length), between = free.filter((f) => f.slots.length);
+      const num = (r) => esc(r.split("-").slice(1).join("-") || r);
+      $("#rlist").innerHTML = !free.length ? '<div class="empty">이 시간에 빈 강의실이 없어요</div>'
+        : (allDay.length ? `<section class="card"><h2>하루 종일 수업 없음 ${allDay.length}곳</h2><div class="btns" style="margin:0">${allDay.map((f) => `<button class="chip" data-route="${esc(f.room)}">${num(f.room)}</button>`).join("")}</div></section>` : "")
+        + (between.length ? `<section class="card list"><h2>수업 사이에 비는 방 ${between.length}곳</h2>${between.map((f) => `<div class="row rrow" data-route="${esc(f.room)}"><b>${num(f.room)}</b>${dayBar(f.slots, from, to)}<span class="sub">${f.next == null ? "계속" : "~" + hm(f.next)}</span></div>`).join("")}</section>` : "");
     };
-    ["#rb", "#rd", "#rf", "#rl"].forEach((id) => $(id).addEventListener("change", draw));
+    $("#rb").onchange = () => { b = $("#rb").value; draw(); };
+    $("#rnow").onclick = () => { day = today(); [from, to] = roomNowRange(); draw(); };
+    $("#rdays").onclick = (e) => { const c = e.target.closest("[data-d]"); if (c) { day = +c.dataset.d; draw(); } };
+    // 두 막대가 엇갈리면 다른 쪽을 30분 밀어 준다
+    $("#rf").oninput = () => { from = +$("#rf").value; if (from >= to) to = Math.min(from + 30, ROOM_END), from = to - 30; draw(); };
+    $("#rto").oninput = () => { to = +$("#rto").value; if (to <= from) from = Math.max(to - 30, ROOM_START), to = from + 30; draw(); };
     draw();
   },
 };

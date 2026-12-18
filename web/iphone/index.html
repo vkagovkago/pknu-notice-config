@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>아이폰에서 쓰기 | 부경대 공지알리미</title>
+<meta name="description" content="아이폰에서 부경대 공지알리미를 쓰는 방법. Scriptable 앱으로 위젯과 새 공지 알림까지.">
+<meta name="theme-color" content="#F6F6F3">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<style>
+@font-face { font-family: "KoPub Dotum"; src: url(../fonts/kopub-medium.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "KoPub Dotum"; src: url(../fonts/kopub-bold.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+:root { --bg: #F6F6F3; --text: #17191C; --sub: #6A6F77; --line: #E2E2DD; --blue: #1E63C7; --on: #fff; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #151618; --text: #EEEFF1; --sub: #9A9FA7; --line: #2B2D31; --blue: #8DB6F0; --on: #0E1A2C; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 "KoPub Dotum", -apple-system, "Apple SD Gothic Neo", sans-serif; }
+main { max-width: 560px; margin: 0 auto; padding: calc(40px + env(safe-area-inset-top)) 22px calc(48px + env(safe-area-inset-bottom)); }
+a { color: var(--blue); }
+.hero img { width: 76px; height: 76px; border-radius: 18px; display: block; }
+h1 { font-size: 34px; line-height: 1.2; margin: 22px 0 8px; letter-spacing: -0.02em; }
+.ver { color: var(--sub); font-size: 14px; margin: 0; }
+.ver b { color: var(--blue); font-weight: 700; }
+h2 { font-size: 22px; margin: 52px 0 4px; letter-spacing: -0.01em; }
+h2 small { font-size: 13px; color: var(--blue); font-weight: 700; margin-left: 6px; vertical-align: 3px; }
+.lead { color: var(--sub); margin: 0 0 14px; font-size: 15px; }
+ol { list-style: none; counter-reset: s; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+ol > li { counter-increment: s; position: relative; padding: 16px 0 16px 40px; border-bottom: 1px solid var(--line); }
+ol > li::before { content: counter(s); position: absolute; left: 0; top: 14px; font-size: 24px; font-weight: 700; color: var(--blue); }
+li p { margin: 4px 0 0; color: var(--sub); font-size: 14.5px; }
+.btn { display: inline-block; margin-top: 10px; padding: 10px 16px; border-radius: 10px; border: 0; background: var(--blue); color: var(--on); font: inherit; font-size: 15px; font-weight: 700; text-decoration: none; cursor: pointer; }
+.btn.line { background: none; color: var(--blue); box-shadow: inset 0 0 0 1.5px var(--blue); margin-left: 6px; }
+.can { margin: 14px 0 0; padding: 0; list-style: none; font-size: 14.5px; }
+.can li { padding: 3px 0; }
+.can .no { color: var(--sub); }
+.new { margin: 0; padding-left: 18px; color: var(--sub); font-size: 14.5px; }
+.warn { margin: 18px 0 0; padding: 12px 14px; border-left: 3px solid var(--blue); color: var(--sub); font-size: 14px; }
+footer { margin-top: 56px; color: var(--sub); font-size: 13px; }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 9px 16px; border-radius: 20px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+#toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <img src="../icons/icon-180.png" alt="">
+    <h1>아이폰에서<br>공지알리미 쓰기</h1>
+    <p class="ver"><b id="ver">1.22.0</b> <span id="vdate"></span> · 학생이 만든 비공식 앱</p>
+  </div>
+  <p class="warn" id="notios" hidden>지금 아이폰이 아닌 기기로 보고 있어요. 안드로이드는 <a href="../download/">여기서 앱을 받으세요</a>.</p>
+
+  <h2>Scriptable로 쓰기<small>추천</small></h2>
+  <p class="lead">무료 앱 Scriptable 안에서 돌아가요. 위젯, 새 공지 알림, 공지 본문 보기까지 됩니다.</p>
+  <ol>
+    <li><b>Scriptable 설치</b>
+      <p>App Store의 무료 앱이에요.</p>
+      <a class="btn" href="https://apps.apple.com/app/scriptable/id1405459188">App Store에서 받기</a></li>
+    <li><b>공지알리미 스크립트 넣기</b>
+      <p>아래 버튼으로 받은 파일을 열고 Scriptable을 고르면 바로 들어가요. 안 되면 코드를 복사해 Scriptable의 + 에 붙여 넣고 이름을 '공지알리미'로 바꾸세요.</p>
+      <a class="btn" href="../scriptable/pknu.scriptable" download="공지알리미.scriptable">스크립트 받기</a><button class="btn line" id="copy">코드 복사</button></li>
+    <li><b>열어 보기</b>
+      <p>Scriptable에서 공지알리미를 누르면 앱이 열려요. 처음 한 번 알림 권한을 허용해 주세요. 앱은 열 때마다 스스로 최신 버전이 돼요.</p></li>
+    <li><b>위젯 놓기</b>
+      <p>홈 화면을 길게 눌러 + > Scriptable 위젯을 놓고, 위젯을 길게 눌러 '위젯 편집' > Script에서 공지알리미를 고르세요.</p></li>
+    <li><b>알림 더 빨리 받기 (선택)</b>
+      <p>단축어 앱 > 자동화 > + > 특정 시간 > 매시간 반복, 동작은 Scriptable '스크립트 실행' > 공지알리미, '즉시 실행'으로 두세요.</p></li>
+  </ol>
+  <ul class="can">
+    <li>되는 것: 공지, 학식, 시간표, 빈 강의실, 시험과제 등 웹앱 전부, 공지 본문, 홈 화면 위젯, 새 공지 알림</li>
+    <li class="no">안 되는 것: HelloLMS 연동(아이폰은 다른 앱 알림을 읽을 수 없어요), 정확한 시각 알림(아이폰이 확인 시각을 정해요)</li>
+  </ul>
+
+  <h2>홈 화면에 웹앱 추가</h2>
+  <p class="lead">설치 없이 가장 간단해요. 위젯과 공지 본문은 안 돼요.</p>
+  <ol>
+    <li><b>사파리로 웹앱 열기</b>
+      <a class="btn" href="../">웹앱 열기</a></li>
+    <li><b>공유 > 홈 화면에 추가</b>
+      <p>사파리 아래쪽 공유 버튼을 누르고 '홈 화면에 추가'를 고르세요.</p></li>
+  </ol>
+
+  <h2 id="newh">1.22.0 새 기능</h2>
+  <ul class="new" id="news"></ul>
+
+  <footer>부경대학교 공식 앱이 아니에요. 안드로이드는 <a href="../download/">APK 받기</a>.</footer>
+</main>
+<div id="toast"></div>
+<script>
+"use strict";
+const toast = (m) => { const t = document.getElementById("toast"); t.textContent = m; t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 2000); };
+if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && !("ontouchend" in document))) document.getElementById("notios").hidden = false;
+fetch("../static/changelog.json", { cache: "no-cache" }).then((r) => r.json()).then(([top]) => {
+  document.getElementById("ver").textContent = top.v;
+  document.getElementById("newh").textContent = `${top.v} 새 기능`;
+  document.getElementById("vdate").textContent = `${+top.date.slice(5, 7)}월 ${+top.date.slice(8, 10)}일`;
+  document.getElementById("news").innerHTML = top.items.map((s) => `<li>${s.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]))}</li>`).join("");
+}).catch(() => {});
+// 아이폰 사파리는 클릭 안에서만 복사를 허락해서 코드는 미리 받아 둔다
+let code = "";
+fetch("../scriptable/pknu.js", { cache: "no-cache" }).then((r) => r.text()).then((t) => (code = t)).catch(() => {});
+document.getElementById("copy").onclick = async () => {
+  if (!code) return toast("아직 받는 중이에요. 잠시 뒤 다시 눌러 주세요");
+  try { await navigator.clipboard.writeText(code); toast("복사했어요. Scriptable에서 + 를 눌러 붙여 넣으세요"); }
+  catch { toast("복사하지 못했어요"); }
+};
+</script>
+</body>
+</html>
