@@ -1,7 +1,7 @@
 {
-  "versionCode": 239,
-  "versionName": "1.22.2",
+  "versionCode": 240,
+  "versionName": "1.23.0",
   "url": "https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk",
-  "notes": "보낸 리뷰에 답이 오면 더 빨리 보여요. 답을 기다리는 동안은 앱을 열 때마다 확인해요.",
+  "notes": "AI 챗봇이 더 자세하게 답해요. 대화가 저장되고, 여러 대화로 나눠 이어서 물어볼 수 있어요.",
   "downloadUrl": "https://vkagovkago.github.io/pknu-notice-config/download/"
 }
