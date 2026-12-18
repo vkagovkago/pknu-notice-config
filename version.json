@@ -1,7 +1,7 @@
 {
-  "versionCode": 240,
-  "versionName": "1.23.0",
+  "versionCode": 241,
+  "versionName": "1.24.0",
   "url": "https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk",
-  "notes": "AI 챗봇이 더 자세하게 답해요. 대화가 저장되고, 여러 대화로 나눠 이어서 물어볼 수 있어요.",
+  "notes": "AI 챗봇이 빈 강의실, 학식 메뉴, 셔틀 시간, 열람실 좌석을 바로 알려줘요.",
   "downloadUrl": "https://vkagovkago.github.io/pknu-notice-config/download/"
 }
