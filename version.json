@@ -1,7 +1,7 @@
 {
-  "versionCode": 237,
-  "versionName": "1.22.0",
+  "versionCode": 238,
+  "versionName": "1.22.1",
   "url": "https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk",
-  "notes": "빈 강의실을 시간대 막대로 골라요. 하루 종일 빈 방은 번호만 모으고, 리뷰를 보내면 답장도 받아요.",
+  "notes": "설정에 '아이폰에서 쓰기'가 생겼어요. 아이폰 쓰는 친구에게 설치 안내를 보여 줄 수 있어요.",
   "downloadUrl": "https://vkagovkago.github.io/pknu-notice-config/download/"
 }
