@@ -6,24 +6,96 @@
 <title>부경대 공지알리미 받기</title>
 <link rel="icon" href="../icons/icon-192.png">
 <style>
-:root { --bg: #F6F6F3; --text: #17191C; --sub: #6A6F77; --blue: #1E63C7; --on: #fff; color-scheme: light dark; }
-@media (prefers-color-scheme: dark) { :root { --bg: #151618; --text: #EEEFF1; --sub: #9A9FA7; --blue: #8DB6F0; --on: #0E1A2C; } }
-body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
-main { max-width: 480px; margin: 0 auto; padding: 48px 24px; }
-img { width: 72px; height: 72px; border-radius: 17px; }
-h1 { font-size: 28px; line-height: 1.25; margin: 18px 0 6px; }
+@font-face { font-family: "KoPub Dotum"; src: url(../fonts/kopub-medium.woff2) format("woff2"); font-weight: 400 500; font-display: swap; }
+@font-face { font-family: "KoPub Dotum"; src: url(../fonts/kopub-bold.woff2) format("woff2"); font-weight: 600 800; font-display: swap; }
+:root { --bg: #F6F6F3; --text: #17191C; --sub: #62676F; --line: #E2E2DD; --blue: #1E63C7; --on: #fff; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg: #151618; --text: #EEEFF1; --sub: #9DA2AA; --line: #2B2D31; --blue: #8DB6F0; --on: #0E1A2C; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.65 "KoPub Dotum", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+main { max-width: 580px; margin: 0 auto; padding: 40px 22px 56px; }
+.hero img { width: 76px; height: 76px; border-radius: 18px; display: block; }
+h1 { font-size: 34px; line-height: 1.2; margin: 22px 0 10px; letter-spacing: -0.02em; }
+h2 { font-size: 24px; margin: 56px 0 6px; letter-spacing: -0.01em; }
+h3 { font-size: 18px; margin: 0; }
 p { margin: 0 0 12px; color: var(--sub); }
-.btn { display: inline-block; margin: 10px 0 18px; padding: 13px 20px; border-radius: 12px; background: var(--blue); color: var(--on); font-weight: 700; text-decoration: none; }
+.btn { display: inline-block; margin: 10px 0 14px; padding: 13px 20px; border-radius: 12px; background: var(--blue); color: var(--on); font-weight: 700; text-decoration: none; }
 a { color: var(--blue); }
+b { font-weight: 700; color: var(--text); }
+kbd { font: inherit; font-weight: 700; color: var(--text); padding: 0 5px; border-radius: 5px; box-shadow: inset 0 0 0 1px var(--line); }
+.steps { list-style: none; counter-reset: s; padding: 0; margin: 0; }
+.steps > li { counter-increment: s; display: grid; grid-template-columns: 44px 1fr; padding: 22px 0; border-top: 1px solid var(--line); }
+.steps > li::before { content: counter(s); font-size: 30px; font-weight: 700; color: var(--blue); line-height: 1.1; }
+.steps p { margin: 6px 0 0; }
+.do { margin: 8px 0 0; padding-left: 18px; color: var(--sub); }
+.do li { margin: 3px 0; }
+.tip { margin: 10px 0 0; font-size: 14.5px; }
+.tip::before { content: "참고 "; font-weight: 700; color: var(--blue); }
+.warn { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--blue); font-size: 14.5px; }
+details { border-top: 1px solid var(--line); padding: 14px 0; }
+details:last-of-type { border-bottom: 1px solid var(--line); }
+summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--blue); font-size: 20px; line-height: 1.2; }
+details[open] summary::after { content: "−"; }
+details p { margin: 8px 0 0; font-size: 15px; }
+footer { margin-top: 56px; color: var(--sub); font-size: 13px; }
 </style>
 </head>
 <body>
 <main>
-  <img src="../icons/icon-192.png" alt="">
-  <h1>부경대 공지알리미</h1>
-  <p id="msg">안드로이드 앱(APK)이에요. 버튼을 누르면 받아요.</p>
-  <a class="btn" id="a" href="../apk/__E__">__F__ 받기</a>
-  <p id="ios">아이폰이라면 <a href="../iphone/">아이폰에서 쓰는 방법</a>을 보세요.</p>
+  <div class="hero">
+    <img src="../icons/icon-192.png" alt="">
+    <h1>부경대 공지알리미<br>안드로이드 설치</h1>
+    <p id="msg">Play 스토어 밖에서 받는 앱(APK)이라 처음 한 번 허용이 몇 가지 필요해요. 차근차근 따라 하면 2분이면 끝나요.</p>
+    <a class="btn" id="a" href="../apk/__E__">__F__ 받기</a>
+    <p id="ios">아이폰이라면 <a href="../iphone/">아이폰에서 쓰는 방법</a>을 보세요.</p>
+  </div>
+
+  <div id="guide">
+  <h2>설치 순서</h2>
+  <ol class="steps">
+    <li><div>
+      <h3>파일 받기</h3>
+      <p>위의 받기 버튼을 누르세요. '이 파일은 기기에 해를 끼칠 수 있습니다' 같은 안내가 뜨면 <kbd>그래도 다운로드</kbd>를 누르세요.</p>
+      <p class="tip">카카오톡 안에서 열었다면 오른쪽 위 <kbd>⋮</kbd> > <kbd>다른 브라우저로 열기</kbd>를 먼저 누르면 잘 받아져요.</p>
+    </div></li>
+    <li><div>
+      <h3>받은 파일 열기</h3>
+      <p>다운로드가 끝나면 아래 알림이나 화면의 <kbd>열기</kbd>를 누르세요. 놓쳤다면 <b>내 파일</b>(또는 <b>Files</b>) 앱 > <b>다운로드</b>에서 <b>부경대공지알리미_v버전.apk</b>를 누르세요.</p>
+    </div></li>
+    <li><div>
+      <h3>이 출처 허용하기</h3>
+      <p>'보안상의 이유로 이 출처의 알 수 없는 앱을 설치할 수 없습니다'가 뜨면 <kbd>설정</kbd>을 누르고 <b>이 출처 허용</b>을 켠 뒤 뒤로 가기를 누르세요.</p>
+      <p class="tip">이 허용은 파일을 연 앱(크롬, 삼성 인터넷, 내 파일 등)에만 적용돼요. 설치가 끝나면 다시 꺼도 괜찮아요.</p>
+    </div></li>
+    <li><div>
+      <h3>Play 프로텍트 경고 넘기기</h3>
+      <p>'Play 프로텍트에서 차단함' 또는 '안전하지 않은 앱 차단됨'이 뜰 수 있어요. 학생이 만든 앱이라 구글이 아직 모르는 앱이어서 뜨는 경고예요.</p>
+      <ul class="do">
+        <li><kbd>세부정보 더보기</kbd>(또는 아래쪽 화살표)를 누르세요.</li>
+        <li><kbd>무시하고 설치</kbd>를 누르세요.</li>
+        <li>'앱을 검사하도록 보낼까요?'가 나오면 아무쪽이나 골라도 설치는 돼요.</li>
+      </ul>
+      <p class="warn"><b>무시하고 설치 버튼이 없을 때만</b> Play 프로텍트를 잠깐 꺼 주세요. <b>Play 스토어</b> 앱 > 오른쪽 위 프로필 > <b>Play 프로텍트</b> > 오른쪽 위 톱니바퀴 > <b>Play 프로텍트로 앱 검사</b> 끄기. 설치가 끝나면 <b>꼭 다시 켜 주세요.</b> 켜 두어야 다른 위험한 앱을 막아 줘요.</p>
+    </div></li>
+    <li><div>
+      <h3>설치하고 열기</h3>
+      <p><kbd>설치</kbd>를 누르고 끝나면 <kbd>열기</kbd>. 처음 열 때 알림 권한을 허용하면 새 공지 알림을 받을 수 있어요.</p>
+    </div></li>
+  </ol>
+
+  <h2>막힐 때</h2>
+  <details><summary>갤럭시에서 '자동 차단으로 설치가 막혔어요'가 떠요</summary>
+    <p>최근 갤럭시(One UI 6 이상)의 <b>자동 차단</b> 기능이 켜져 있으면 Play 스토어 밖의 앱을 모두 막아요. <b>설정</b> > <b>보안 및 개인정보 보호</b> > <b>자동 차단</b>을 끄고 설치한 뒤, 원하면 다시 켜세요.</p></details>
+  <details><summary>'앱이 설치되지 않았습니다'가 떠요</summary>
+    <p>예전에 다른 경로로 받은 공지알리미가 있으면 서명이 달라 덮어쓸 수 없어요. 설정 > 애플리케이션에서 공지알리미를 지우고 다시 설치하세요. 지우기 전에 앱의 설정 > 설정 백업 > 내보내기로 시간표와 설정을 저장해 두면 다시 가져올 수 있어요.</p></details>
+  <details><summary>업데이트는 어떻게 하나요?</summary>
+    <p>새 버전이 나오면 앱을 열 때 '새 버전' 안내가 떠요. 누르면 이 페이지에서 새 파일을 받아 위와 같이 설치하면 돼요. 기존 설정은 그대로 남아요.</p></details>
+  <details><summary>정말 안전한가요?</summary>
+    <p>공지알리미는 학교 사이트의 공개 정보만 읽고, 개인 정보(이름, 학번, 비밀번호)를 묻거나 보내지 않아요. 다만 Play 스토어 심사를 거치지 않은 앱이라 이 페이지 주소(vkagovkago.github.io)에서 받은 파일만 설치해 주세요.</p></details>
+  </div>
+
+  <footer>부경대학교 공식 앱이 아니에요. 학생이 만든 비공식 앱입니다.</footer>
 </main>
 <script>
 // 자동으로 받지 않고 버튼을 눌러야 받는다(12-18 사용자 요청: 다시 열 때마다 다운로드가 떠 불편).
@@ -37,7 +109,7 @@ a.onclick = function () {
 if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && "ontouchend" in document)) {
   msg.textContent = "아이폰에는 안드로이드 앱(APK)을 설치할 수 없어요. 아래 방법으로 쓸 수 있어요.";
   a.href = "../iphone/"; a.textContent = "아이폰에서 쓰기"; a.onclick = null;
-  document.getElementById("ios").hidden = true;
+  document.getElementById("ios").hidden = true; document.getElementById("guide").hidden = true;
 } else {
   fetch("../apk/latest.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (f) {
     f = f.trim();
