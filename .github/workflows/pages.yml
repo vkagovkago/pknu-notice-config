@@ -12,6 +12,7 @@ on:
     paths:
       - "web/**"
       - "tools/build_web_data.py"
+      - "tools/download.html"
       - "tools/send_push.py"
       - "boards.json"
       - "faq.json"
