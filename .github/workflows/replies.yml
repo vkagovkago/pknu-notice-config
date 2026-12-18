@@ -4,7 +4,7 @@ name: 리뷰 답장 옮기기
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
+    - cron: "7,37 * * * *"  # 정각·30분은 GitHub가 몰려서 건너뛰기 잦음
   workflow_dispatch:
 
 permissions:
