@@ -1,0 +1,29 @@
+# 리뷰 답장: 답장 전용 저장소(pknu-notice-replies)의 replies.json을 검사해 이 저장소로 옮긴다.
+# 앱 1.22.0과 웹앱은 이 저장소 replies.json을 읽는다. 관리자 토큰을 답장 저장소로만 묶으려고 나눴다.
+name: 리뷰 답장 옮기기
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: replies
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python tools/sync_replies.py
+      - name: 바뀌었으면 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add replies.json
+          if git diff --cached --quiet; then echo "바뀐 것 없음"; else git commit -m "리뷰 답장 옮김" && git pull --rebase origin main && git push origin HEAD:main; fi

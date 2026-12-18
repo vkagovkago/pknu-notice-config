@@ -1,4 +1,4 @@
 {
-  "_how": "리뷰 답장. 시트의 기기 정보 칸 끝 '답장 XXXX-XXXX' 번호를 키로, text에 답을 적는다. 그 번호로 리뷰를 보낸 기기(앱 1.22.0~, 웹앱)에만 보인다. 리뷰 원문은 적지 않는다.",
+  "_how": "자동으로 옮겨지는 사본. 원본은 vkagovkago/pknu-notice-replies의 replies.json(관리자 앱이 씀), Actions replies.yml이 30분마다 검사해 옮긴다. 여기를 직접 고치면 다음 동기화 때 덮인다.",
   "replies": {}
 }
