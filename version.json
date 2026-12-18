@@ -1,7 +1,7 @@
 {
-  "versionCode": 238,
-  "versionName": "1.22.1",
+  "versionCode": 239,
+  "versionName": "1.22.2",
   "url": "https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk",
-  "notes": "설정에 '아이폰에서 쓰기'가 생겼어요. 아이폰 쓰는 친구에게 설치 안내를 보여 줄 수 있어요.",
+  "notes": "보낸 리뷰에 답이 오면 더 빨리 보여요. 답을 기다리는 동안은 앱을 열 때마다 확인해요.",
   "downloadUrl": "https://vkagovkago.github.io/pknu-notice-config/download/"
 }
