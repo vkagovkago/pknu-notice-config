@@ -1,7 +1,7 @@
 {
-  "versionCode": 242,
-  "versionName": "1.25.0",
+  "versionCode": 243,
+  "versionName": "1.25.1",
   "url": "https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk",
-  "notes": "AI 챗봇이 내 시간표·시험·과제를 보고 바로 답해요. HelloLMS 알림 가져오기가 공지·강의자료를 과제로 잘못 담던 문제를 고쳤어요.",
+  "notes": "강의계획서가 바뀌면 시간표가 따라 바뀌어요. 시험·과제를 더 빨리 적을 수 있고, 공지사항 탭은 게시판마다 5개만 보이고 접을 수 있어요.",
   "downloadUrl": "https://vkagovkago.github.io/pknu-notice-config/download/"
 }
