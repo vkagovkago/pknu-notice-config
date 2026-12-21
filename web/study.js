@@ -385,6 +385,21 @@ const saveTasks = (list) => store.set("tasks", list);
 const termTasks = (term) => allTasks().filter((t) => t.term === term).sort((a, b) => a.done - b.done || a.date.localeCompare(b.date));
 const taskLeft = (t) => (t.date?.length === 8 ? daysBetween(todayKey(), t.date) : null);
 const upcomingTasks = (within) => allTasks().filter((t) => !t.done && taskLeft(t) != null && taskLeft(t) >= 0 && taskLeft(t) <= within).sort((a, b) => a.date.localeCompare(b.date));
+// 그 과목 수업 요일 중 내일부터 가장 가까운 날(오늘 수업이 있어도 다음 번)
+function nextClassKey(course, term) {
+  const days = new Set(termClasses(term).filter((c) => !c.online && c.name === course).map((c) => c.day));
+  if (!days.size) return null;
+  for (let i = 1; i <= 7; i++) { const d = new Date(); d.setDate(d.getDate() + i); if (days.has(dayIndex(d))) return keyOf(d); }
+  return null;
+}
+// 지금 수업 중이거나 오늘 가장 최근에 끝난 과목(시작 15분 전부터 수업 중으로 본다)
+function currentCourse(term) {
+  if (term !== termKey()) return "";
+  const now = nowMinute(), di = dayIndex();
+  return termClasses(term).filter((c) => !c.online && c.day === di && c.start <= now + 15).sort((a, b) => b.start - a.start)[0]?.name || "";
+}
+const keyAfter = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return keyOf(d); };
+const toInputDate = (k) => `${k.slice(0, 4)}-${k.slice(4, 6)}-${k.slice(6)}`;
 function taskBadge(t) {
   const d = taskLeft(t);
   return d == null ? "" : d === 0 ? "오늘" : d > 0 ? `D-${d}` : "지남";
@@ -407,34 +422,65 @@ function bindTaskRows() {
   }));
 }
 function taskDialog(t, course = "") {
-  const names = [...new Set(termClasses(t?.term || viewTerm).map((c) => c.name))];
+  const term = t?.term || viewTerm;
+  const names = [...new Set(termClasses(term).map((c) => c.name))];
+  // 새로 적을 땐 지금 수업 중인 과목을 미리 고르고, 종류는 지난번 고른 것으로 시작한다(앱 1.25.1과 같게)
+  const first = t?.course || course || currentCourse(term) || names[0] || "";
   const d = document.createElement("div");
   d.className = "dialog";
   d.innerHTML = `<div><h3>${t ? "시험·과제 고치기" : "시험·과제 적기"}</h3>
-    <label for="tc">과목</label><input type="text" id="tc" list="tcl" value="${esc(t?.course || course)}"><datalist id="tcl">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist>
-    <div class="grid2"><div><label for="tk">종류</label><select id="tk">${KINDS.map((k) => `<option ${k === (t?.kind || "과제") ? "selected" : ""}>${k}</option>`).join("")}</select></div>
-      <div><label for="td">날짜</label><input type="date" id="td" value="${t?.date ? `${t.date.slice(0, 4)}-${t.date.slice(4, 6)}-${t.date.slice(6)}` : ""}"></div></div>
-    <label for="tt">내용 (선택)</label><input type="text" id="tt" value="${esc(t?.title || "")}" placeholder="예: 중간고사 범위 1~6장">
+    <label for="tc">과목</label>${names.length ? `<div class="chips wrap" id="tcs">${names.map((n) => `<button type="button" class="chip" data-c="${esc(n)}">${esc(n)}</button>`).join("")}</div>` : ""}
+    <input type="text" id="tc" value="${esc(first)}" placeholder="과목 이름">
+    <label for="tk">종류</label><div class="chips wrap" id="tks">${KINDS.map((k) => `<button type="button" class="chip" data-k="${k}">${k}</button>`).join("")}</div>
+    <label for="td">날짜</label><input type="date" id="td" value="${toInputDate(t?.date || todayKey())}">
+    <div class="chips wrap" id="tds"></div>
+    <label for="tt">내용 (선택)</label><input type="text" id="tt" value="${esc(t?.title && t.title !== t.kind ? t.title : "")}" placeholder="예: 중간고사 범위 1~6장">
     <div class="btns"><button class="btn" id="ok">저장</button>${t ? '<button class="btn danger" id="del">삭제</button>' : ""}<button class="btn ghost" id="no">취소</button></div></div>`;
   document.body.append(d);
   const close = () => { d.remove(); render(); };
   d.addEventListener("click", (e) => { if (e.target === d) d.remove(); });
   $("#no", d).onclick = () => d.remove();
   if (t) $("#del", d).onclick = () => { saveTasks(allTasks().filter((x) => x.id !== t.id)); close(); };
+  let kind = t?.kind || store.get("lastKind", "과제");
+  const paint = () => {
+    const c = $("#tc", d).value.trim(), date = $("#td", d).value.replace(/-/g, "");
+    d.querySelectorAll("[data-c]").forEach((b) => b.classList.toggle("on", b.dataset.c === c));
+    d.querySelectorAll("[data-k]").forEach((b) => b.classList.toggle("on", b.dataset.k === kind));
+    // 과제는 보통 다음 수업까지라 그 과목의 다음 수업 날을 맨 앞에 둔다
+    const next = nextClassKey(c, term);
+    const quick = [...(next ? [[`다음 수업 ${+next.slice(4, 6)}/${+next.slice(6)}(${DAYS[dayIndex(fromKey(next))]})`, next]] : []),
+      ["오늘", keyAfter(0)], ["내일", keyAfter(1)], ["1주 뒤", keyAfter(7)], ["2주 뒤", keyAfter(14)]];
+    $("#tds", d).innerHTML = quick.map(([l, k]) => `<button type="button" class="chip ${k === date ? "on" : ""}" data-q="${k}">${l}</button>`).join("");
+  };
+  d.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-c],[data-k],[data-q]");
+    if (!b) return;
+    if (b.dataset.c) $("#tc", d).value = b.dataset.c;
+    if (b.dataset.k) kind = b.dataset.k;
+    if (b.dataset.q) $("#td", d).value = toInputDate(b.dataset.q);
+    paint();
+  });
+  $("#tc", d).oninput = paint;
+  $("#td", d).onchange = paint;
+  paint();
   $("#ok", d).onclick = () => {
     const c = $("#tc", d).value.trim(), date = $("#td", d).value.replace(/-/g, "");
     if (!c || date.length !== 8) return toast("과목과 날짜를 적어 주세요");
-    const item = { id: t?.id || String(Date.now()), term: t?.term || viewTerm, course: c, kind: $("#tk", d).value, title: $("#tt", d).value.trim(), date, done: t?.done || false };
+    const item = { id: t?.id || String(Date.now()), term, course: c, kind, title: $("#tt", d).value.trim(), date, done: t?.done || false };
     saveTasks([...allTasks().filter((x) => x.id !== item.id), item]);
+    if (!t) store.set("lastKind", kind);
     close();
   };
 }
 routes.tasks = {
   title: "시험·과제", sub: true, tab: "campus",
   html() {
-    const list = termTasks(viewTerm), open = list.filter((t) => !t.done), done = list.filter((t) => t.done);
+    // 마감이 지난 것은 "남은 것" 맨 위를 계속 차지해서 따로 모은다(앱 1.25.1과 같게)
+    const list = termTasks(viewTerm), open = list.filter((t) => !t.done && (taskLeft(t) ?? 0) >= 0),
+      past = list.filter((t) => !t.done && (taskLeft(t) ?? 0) < 0), done = list.filter((t) => t.done);
     return `<p class="sub">${termLabel(viewTerm)}</p>
-      <section class="card"><h2>남은 것</h2>${open.map(taskRow).join("") || '<div class="empty">적어 둔 시험·과제가 없어요</div>'}</section>
+      <section class="card"><h2>남은 것</h2>${open.map(taskRow).join("") || '<div class="empty">다가오는 시험·과제가 없어요</div>'}</section>
+      ${past.length ? `<section class="card"><h2>마감 지남</h2>${past.map(taskRow).join("")}</section>` : ""}
       ${done.length ? `<section class="card"><h2>끝낸 것</h2>${done.map(taskRow).join("")}</section>` : ""}
       <div class="btns"><button class="btn" id="tadd">＋ 시험·과제 적기</button>${open.length ? '<button class="btn ghost" id="tics">캘린더 앱에 넣기</button>' : ""}</div>
       <p class="note">웹앱은 알림을 미리 맞춰 둘 수 없어서, 캘린더 앱에 넣으면 하루 전 알림이 같이 들어가요.</p>`;

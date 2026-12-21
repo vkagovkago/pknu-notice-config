@@ -447,6 +447,9 @@ function installCard() {
 }
 
 // ----- 공지 -----
+const NOTICE_PREVIEW = 5, NOTICE_MORE = 10, NOTICE_FLAT = 30;
+const noticeCounts = {}; // "더 보기"로 늘린 게시판별 보이는 수(이번에 연 동안만)
+let flatCount = NOTICE_FLAT;
 routes.notices = {
   title: "공지사항",
   html() {
@@ -465,7 +468,7 @@ routes.notices = {
         <a class="chip" href="#boards">＋ 게시판</a>
         <a class="chip" href="#keywords">키워드 설정</a>
       </div>
-      <section class="card list" id="nlist"></section>`;
+      <div id="nlist"></div>`;
   },
   after() {
     const draw = () => {
@@ -480,14 +483,53 @@ routes.notices = {
       if (qs.length) list = list.filter((n) => { const t = n.title.replace(/\s+/g, "").toLowerCase(); return qs.every((q) => t.includes(q)); });
       const multi = sel === "all" || sel === "bm" || sel === "kw" || sel === "unread";
       list.sort((a, b) => (!multi && (b.pinned - a.pinned)) || byNewest(a, b));
-      $("#nlist").innerHTML = (errs.length ? `<p class="note">⚠ ${errs.map((b) => esc(b.name)).join(", ")}: 지금은 목록을 받지 못했어요</p>` : "")
-        + (list.slice(0, 150).map((n) => noticeRow(n, multi)).join("")
-          || `<div class="empty">${sel === "bm" ? "공지 옆 ☆를 누르면 여기 모여요" : "공지가 없어요"}</div>`);
+      const errNote = errs.length ? `<p class="note">⚠ ${errs.map((b) => esc(b.name)).join(", ")}: 지금은 목록을 받지 못했어요</p>` : "";
+      // 전체 보기는 앱(1.25.1)처럼 게시판마다 카드: 처음 5건, "더 보기"는 10건씩, 접으면 안 읽은 수만.
+      // 한 목록에 150건을 다 늘어놓으면 스크롤이 끝없었다.
+      if (sel === "all" && !qs.length) {
+        const folded = new Set(store.get("foldedBoards", []));
+        const floor = keyOf(new Date(Date.now() - 14 * 864e5)); // 2주 안의 [고정] 글만 맨 위(앱 recentPinsFirst)
+        const recentPin = (n) => n.pinned && (n.date || "").replace(/[^0-9]/g, "") >= floor;
+        const cards = ids.map((id) => {
+          const name = data.notices?.boards?.[id]?.name;
+          const items = list.filter((n) => n.boardId === id).sort((a, b) => recentPin(b) - recentPin(a) || byNewest(a, b));
+          if (!name || !items.length) return "";
+          const unreadN = items.filter((n) => !readSet().has(bmKey(n))).length;
+          const fold = folded.has(id), count = noticeCounts[id] || NOTICE_PREVIEW, left = items.length - count;
+          return `<section class="card list"><div style="display:flex;align-items:center;gap:8px"><button data-fold="${esc(id)}" style="flex:1;min-width:0;text-align:left;border:0;background:none;padding:0;cursor:pointer;color:inherit;font:inherit">
+              <b style="font-size:16px;color:var(--primary)">${esc(name)}</b><div class="sub">${fold ? (unreadN ? `안 읽은 글 ${unreadN}개` : "새 글 없음") : `안 읽은 글 ${unreadN}개`}</div></button>
+              <button class="chip" data-fold="${esc(id)}" aria-label="${fold ? "목록 펼치기" : "목록 접기"}">${fold ? "펼치기 ▾" : "접기 ▴"}</button></div>
+            ${fold ? "" : items.slice(0, count).map((n) => noticeRow(n, false)).join("")
+              + (left > 0 || count > NOTICE_PREVIEW ? `<div class="btns" style="justify-content:center;margin:8px 0 0">
+                ${left > 0 ? `<button class="btn ghost" data-more="${esc(id)}">${Math.min(left, NOTICE_MORE)}개 더 보기 (남은 글 ${left}개)</button>` : ""}
+                ${count > NOTICE_PREVIEW ? `<button class="btn ghost" data-less="${esc(id)}">처음처럼 줄이기</button>` : ""}</div>` : "")}</section>`;
+        }).join("");
+        $("#nlist").innerHTML = errNote + (cards || '<section class="card"><div class="empty">공지가 없어요</div></section>');
+        return;
+      }
+      // 거른 목록(읽지 않음·키워드·북마크·검색·게시판 하나)은 한 목록으로, 30건씩 더 본다
+      const shownN = Math.min(list.length, flatCount);
+      $("#nlist").innerHTML = errNote + `<section class="card list">${list.slice(0, shownN).map((n) => noticeRow(n, multi)).join("")
+          || `<div class="empty">${sel === "bm" ? "공지 옆 ☆를 누르면 여기 모여요" : "공지가 없어요"}</div>`}
+        ${list.length > shownN ? `<div class="btns" style="justify-content:center;margin:8px 0 0"><button class="btn ghost" id="nmore">${Math.min(list.length - shownN, NOTICE_FLAT)}개 더 보기 (남은 글 ${list.length - shownN}개)</button></div>` : ""}</section>`;
     };
+    $("#nlist").addEventListener("click", (e) => {
+      const f = e.target.closest("[data-fold]"), m = e.target.closest("[data-more]"), l = e.target.closest("[data-less]");
+      if (f) {
+        const set = new Set(store.get("foldedBoards", []));
+        set.has(f.dataset.fold) ? set.delete(f.dataset.fold) : set.add(f.dataset.fold);
+        store.set("foldedBoards", [...set]);
+      } else if (m) noticeCounts[m.dataset.more] = (noticeCounts[m.dataset.more] || NOTICE_PREVIEW) + NOTICE_MORE;
+      else if (l) delete noticeCounts[l.dataset.less];
+      else if (e.target.id === "nmore") flatCount += NOTICE_FLAT;
+      else return;
+      draw();
+    });
     $("#nrefresh").onclick = refresh;
-    $("#q").addEventListener("input", () => { store.set("noticeQuery", $("#q").value); draw(); });
+    $("#q").addEventListener("input", () => { store.set("noticeQuery", $("#q").value); flatCount = NOTICE_FLAT; draw(); });
     view.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
       store.set("noticeFilter", b.dataset.f);
+      flatCount = NOTICE_FLAT;
       view.querySelectorAll("[data-f]").forEach((x) => x.classList.toggle("on", x === b));
       draw();
     }));
