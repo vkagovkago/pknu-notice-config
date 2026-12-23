@@ -15,26 +15,30 @@ function runsOf(ps) {
   return out;
 }
 function timeBlocks(text) {
-  return [...String(text || "").matchAll(/([월화수목금토일])\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)/g)].map((m) => ({
-    day: DAYS.indexOf(m[1]),
-    periods: [...new Set(m[2].split(",").map((x) => +x.trim()).filter((p) => p >= 1 && p <= 14))].sort((a, b) => a - b),
-  })).filter((b) => b.periods.length);
+  // "매일5,6"(계절학기)은 월~금으로 펼친다 — "일5,6"만 읽어 일요일 수업이 되던 것을 고침(앱 1.25.2)
+  return [...String(text || "").matchAll(/(매일|[월화수목금토일])\s*(\d{1,2}(?:\s*,\s*\d{1,2})*)/g)].flatMap((m) => {
+    const daily = m[1] === "매일";
+    const periods = [...new Set(m[2].split(",").map((x) => +x.trim()).filter((p) => p >= 1 && p <= 14))].sort((a, b) => a - b);
+    return (daily ? [0, 1, 2, 3, 4] : [DAYS.indexOf(m[1])]).map((day) => ({ day, periods, daily }));
+  }).filter((b) => b.periods.length);
 }
+// "매일"은 하루치만: 학점 칸의 시간 수(3-3-0)가 하루 교시 수와 맞는다
+const oncePerDaily = (blocks) => blocks.filter((b) => !b.daily || b.day === 0);
 // 주당 시간 / 교시 수가 1.25 이상이면 75분 체계("화4 목4" 3시간 = 75분 두 번)
 function gridOf(hours, count) {
   return hours > 0 && count > 0 && hours / count >= 1.25 ? { gap: 90, len: 75 } : { gap: 60, len: 50 };
 }
 function slotsOf(text, hours) {
-  const blocks = timeBlocks(text), g = gridOf(hours, blocks.reduce((s, b) => s + b.periods.length, 0));
+  const blocks = timeBlocks(text), g = gridOf(hours, oncePerDaily(blocks).reduce((s, b) => s + b.periods.length, 0));
   return blocks.flatMap((b) => runsOf(b.periods).map(([a, z]) => ({ day: b.day, start: 540 + (a - 1) * g.gap, end: 540 + (z - 1) * g.gap + g.len })));
 }
 function describeTime(c) {
   if (c.cyber) return `${c.cyber} 인터넷 강의 (정해진 시간 없음)`;
   if (c.pre) return c.time ? `${c.time} (사전제작)` : "(사전제작)";
-  const blocks = timeBlocks(c.time);
+  const blocks = oncePerDaily(timeBlocks(c.time));
   if (!blocks.length) return c.time || "시간 미정";
   const g = gridOf(c.hours, blocks.reduce((s, b) => s + b.periods.length, 0));
-  return blocks.map((b) => `${DAYS[b.day]} ${b.periods.join(",")}교시 (${runsOf(b.periods).map(([a, z]) => `${hm(540 + (a - 1) * g.gap)}~${hm(540 + (z - 1) * g.gap + g.len)}`).join(", ")})`).join(" · ");
+  return blocks.map((b) => `${b.daily ? "월~금" : DAYS[b.day]} ${b.periods.join(",")}교시 (${runsOf(b.periods).map(([a, z]) => `${hm(540 + (a - 1) * g.gap)}~${hm(540 + (z - 1) * g.gap + g.len)}`).join(", ")})`).join(" · ");
 }
 
 // 강의편람의 교양 역량·영역(과목 목록 area·comp 칸, 균형·필수교양) — 앱 Competency

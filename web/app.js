@@ -776,11 +776,12 @@ const absKey = (c) => `${c.term}|${c.courseKey || c.name}`;
 function absenceHtml(c) {
   const n = store.get("attendance", {})[absKey(c)] || 0;
   const weekly = Math.max(1, termClasses(c.term).filter((x) => !x.online && (x.courseKey || x.name) === (c.courseKey || c.name)).length);
-  const limit = Math.floor((weekly * 15) / 3), left = limit - n;
+  const weeks = /[SW]$/.test(c.term || termKey()) ? 3 : 15; // 계절학기는 날마다 3주
+  const limit = Math.floor((weekly * weeks) / 3), left = limit - n;
   const msg = left < 0 ? "1/3을 넘었어요 — 학점을 받을 수 없어요" : left <= 1 ? `${left}회 더 빠지면 위험해요` : `${left}회까지 괜찮아요`;
   return `<label>결석</label><div class="btns" style="align-items:center"><button class="btn ghost" data-abs="-1">−</button><b>${n}회</b>
     <button class="btn ghost" data-abs="1">＋</button><span class="sub" ${left <= 1 ? 'style="color:var(--red)"' : ""}>${msg}</span></div>
-    <p class="note">15주 × 주 ${weekly}회 = ${weekly * 15}회로 어림해 ${limit}회까지 봐요. 지각·공결 처리는 과목마다 다르니 강의계획서를 확인하세요.</p>`;
+    <p class="note">${weeks}주 × 주 ${weekly}회 = ${weekly * weeks}회로 어림해 ${limit}회까지 봐요. 지각·공결 처리는 과목마다 다르니 강의계획서를 확인하세요.</p>`;
 }
 
 function classDialog(c) {

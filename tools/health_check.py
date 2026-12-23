@@ -35,13 +35,33 @@ def check_irumi():
     return f"{year} {term} 과목 {len(cs)}개", (year, term, cs)
 
 
-def check_report(ctx):
+# 국문 강의계획서가 등록된 과목(KOR_YN=Y)으로만 본다. 학기가 바뀐 직후(12/21 등)에는 새 학기 과목은 있어도
+# 계획서가 아직 없어 빈 양식만 온다 — 그동안은 직전 정규학기로 리포트 서버를 확인한다.
+# 처음 몇 개만 올라온 때는 시간을 비워 둔 현장실습뿐일 수 있어 어느 정도 모인 뒤에 넘어간다.
+MIN_PLANS = 100
+
+
+def with_plans(cs):
+    return [c for c in cs if c["kor"] == "Y" and not c["cyber"]]
+
+
+def pick_report_term(ctx, list_courses=rooms.list_courses):
     year, term, cs = ctx
+    plans = with_plans(cs)
+    if len(plans) >= MIN_PLANS:
+        return year, term, plans
+    year, term = (year, "U0003001") if term == "U0003002" else (year - 1, "U0003002")
+    return year, term, with_plans(list_courses(year, term, "U0001001"))
+
+
+def check_report(ctx):
+    year, term, cs = pick_report_term(ctx)
+    note = "" if (year, term) == ctx[:2] else f" (새 학기 계획서 등록 전이라 {year} {term}로 확인)"
     for c in cs[:20]:
         info = rooms.plan_info(year, term, c)
-        if info and info[0]:
-            return f"{c['name']}: {info[0]} / {info[1] or '강의실 없음'}"
-    raise AssertionError("강의계획서 20개에서 강의시간을 못 읽음")
+        if info and info is not rooms.FAILED and info[0]:
+            return f"{c['name']}: {info[0]} / {info[1] or '강의실 없음'}{note}"
+    raise AssertionError(f"{year} {term} 강의계획서 {len(cs[:20])}개에서 강의시간을 못 읽음")
 
 
 def check_schedule():

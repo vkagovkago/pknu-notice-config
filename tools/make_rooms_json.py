@@ -34,7 +34,7 @@ DATA_SERVER = "https://reporting.pknu.ac.kr/DataServer/rdagent.jsp"
 UA = "PknuNoticeApp-tools (rooms.json builder)"
 SEASON_TAG = {"U0003001": "1", "U0003002": "2", "U0003003": "S", "U0003004": "W"}
 DAYS = {"월": "MON", "화": "TUE", "수": "WED", "목": "THU", "금": "FRI", "토": "SAT", "일": "SUN"}
-TOKEN = re.compile(r"([월화수목금토일])\s*((?:\d{1,2})(?:\s*,\s*\d{1,2})*)")
+TOKEN = re.compile(r"(매일|[월화수목금토일])\s*((?:\d{1,2})(?:\s*,\s*\d{1,2})*)")
 ROOM = re.compile(r"[A-Z]\d{1,2}-[A-Z]?\d{2,4}[A-Za-z]?")
 TL = re.compile(r"<TL[^>]*>([^<]*)</TL>")
 LABELS = {"강의시간", "강의실", "강의형태", "담당교수", "연구실", "상담시간", "연락처", "이메일", "학점-이론-실습", "핵심역량", "인재상", "전공능력", "ESG"}
@@ -113,12 +113,14 @@ def plan_info(year, term, c, attempts=5, timeout=60):
 FAILED = object()
 
 
+# (요일, 교시들, 매일인지). "매일5,6"(계절학기)은 월~금으로 펼친다 — 앱 SyllabusTime.parse와 같은 규칙
 def parse_blocks(text):
     blocks = []
     for m in TOKEN.finditer(text or ""):
         ps = sorted({int(p) for p in re.split(r"\s*,\s*", m.group(2)) if 1 <= int(p) <= 14})
         if ps:
-            blocks.append((DAYS[m.group(1)], ps))
+            daily = m.group(1) == "매일"
+            blocks += [(DAYS[d], ps, daily) for d in ("월화수목금" if daily else m.group(1))]
     return blocks
 
 
@@ -139,12 +141,13 @@ def weekly_hours(credit):
 
 
 def slots(blocks, credit):
-    count = sum(len(ps) for _, ps in blocks)
+    # 매일은 하루치만 센다: 학점 칸의 시간 수(3-3-0)가 하루 교시 수와 맞는다
+    count = sum(len(ps) for day, ps, daily in blocks if not daily or day == "MON")
     hours = weekly_hours(credit)
     seventy_five = hours > 0 and count > 0 and hours / count >= 1.25
     slot, lesson = (90, 75) if seventy_five else (60, 50)
     out = []
-    for day, ps in blocks:
+    for day, ps, _ in blocks:
         for a, b in runs(ps):
             out.append((day, 540 + (a - 1) * slot, 540 + (b - 1) * slot + lesson))
     return out
