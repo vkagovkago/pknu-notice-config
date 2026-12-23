@@ -1,7 +1,7 @@
 {
-  "versionCode": 243,
-  "versionName": "1.25.1",
+  "versionCode": 244,
+  "versionName": "1.25.2",
   "url": "https://github.com/vkagovkago/pknu-notice-config/releases/latest/download/pknu-notice.apk",
-  "notes": "강의계획서가 바뀌면 시간표가 따라 바뀌어요. 시험·과제를 더 빨리 적을 수 있고, 공지사항 탭은 게시판마다 5개만 보이고 접을 수 있어요.",
+  "notes": "계절학기 '매일' 수업을 일요일로 담던 문제를 고쳤어요. 이미 잘못 담긴 이번 계절학기 과목은 시간표를 열면 바로잡아요.",
   "downloadUrl": "https://vkagovkago.github.io/pknu-notice-config/download/"
 }
