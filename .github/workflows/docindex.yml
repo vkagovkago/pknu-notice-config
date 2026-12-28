@@ -28,7 +28,12 @@ jobs:
       - name: 정확한 쪽 한국어·영어 모델(tessdata_best)
         run: |
           mkdir -p tessdata
-          for l in kor eng; do curl -sfL -o tessdata/$l.traineddata https://github.com/tesseract-ocr/tessdata_best/raw/main/$l.traineddata; done
+          for l in kor eng; do
+            echo "받기: $l"
+            curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors \
+              -o tessdata/$l.traineddata \
+              https://raw.githubusercontent.com/tesseract-ocr/tessdata_best/main/$l.traineddata
+          done
           echo "TESSDATA_PREFIX=$PWD/tessdata" >> $GITHUB_ENV
       - run: pip install requests pdfplumber beautifulsoup4 pytesseract
       - run: python tools/make_doc_index.py docindex
