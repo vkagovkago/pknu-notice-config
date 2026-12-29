@@ -5,11 +5,13 @@
 # 화면의 Summary에 남는다.
 #
 #   python tools/health_check.py boards.json
+#   python tools/health_check.py boards.json --log courses/syllabus_log.jsonl
 import json
 import os
 import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -32,7 +34,9 @@ def check_irumi():
     year, term = rooms.terms_by_date(__import__("datetime").date.today())[-1]
     cs = rooms.list_courses(year, term, "U0001001")
     assert len(cs) > 500, f"과목 {len(cs)}개"
-    return f"{year} {term} 과목 {len(cs)}개", (year, term, cs)
+    stats = syllabus_stats(year, term, cs)
+    extra = "" if stats["kor_y_regular"] == stats["kor_y"] else f", 사이버 제외 {stats['kor_y_regular']}개"
+    return f"{year} {term} 과목 {stats['total']}개 (국문 계획서 {stats['kor_y']}개{extra})", (year, term, cs)
 
 
 # 국문 강의계획서가 등록된 과목(KOR_YN=Y)으로만 본다. 학기가 바뀐 직후(12/21 등)에는 새 학기 과목은 있어도
@@ -43,6 +47,56 @@ MIN_PLANS = 100
 
 def with_plans(cs):
     return [c for c in cs if c["kor"] == "Y" and not c["cyber"]]
+
+
+# 강의계획서 등록 현황. term은 make_rooms_json의 SEASON_TAG·courses/<학기>.json과 같은 꼴(2027-1, 2027-S …).
+def syllabus_stats(year, term, cs):
+    return {
+        "term": f"{year}-{rooms.SEASON_TAG.get(term, term)}",
+        "total": len(cs),
+        "kor_y": sum(1 for c in cs if c.get("kor") == "Y"),
+        "kor_y_regular": len(with_plans(cs)),
+    }
+
+
+LOG_FIELDS = ("term", "total", "kor_y", "kor_y_regular")
+
+
+def last_log_record(path):
+    """JSONL 파일의 마지막 유효한 JSON 객체. 파일이 없거나 유효한 줄이 없으면 None."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            lines = f.readlines()
+    except OSError:
+        return None
+    for line in reversed(lines):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(rec, dict):
+            return rec
+    return None
+
+
+# term·total·kor_y·kor_y_regular가 마지막 기록과 다를 때만 한 줄 추가한다. 추가했으면 True.
+def append_syllabus_log(path, stats, now=None):
+    prev = last_log_record(path)
+    if prev is not None and all(prev.get(k) == stats.get(k) for k in LOG_FIELDS):
+        return False
+    kst = timezone(timedelta(hours=9))
+    if now is None:
+        now = datetime.now(kst)
+    elif now.tzinfo is None:
+        now = now.replace(tzinfo=kst)
+    entry = {"checked_at": now.astimezone(kst).isoformat(timespec="seconds"), **stats}
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, ensure_ascii=False) + "\n")
+    return True
 
 
 def pick_report_term(ctx, list_courses=rooms.list_courses):
@@ -131,7 +185,17 @@ def check_boards(path):
     return f"{len(boards) - len(bad)}/{len(boards)}곳 열림" + (" · 안 열림: " + ", ".join(n for n, _ in bad) if bad else "")
 
 
+def parse_args(argv=None):
+    import argparse
+    p = argparse.ArgumentParser(description="부경대 공지알리미 데이터 확인")
+    p.add_argument("boards", nargs="?", default="boards.json", help="학과 게시판 목록 JSON (기본 boards.json)")
+    p.add_argument("--log", default=None, metavar="PATH",
+                   help="강의계획서 등록 현황을 변동 시에만 한 줄씩 JSONL로 기록할 경로 (예: courses/syllabus_log.jsonl)")
+    return p.parse_args(argv)
+
+
 def main():
+    args = parse_args()
     results, ctx = [], None
     checks = [
         ("이루미 강의계획서 조회", lambda: check_irumi()),
@@ -143,7 +207,7 @@ def main():
         ("KCU 공동과목", check_kcu),
         ("OCU 컨소시엄", check_ocu),
         ("공휴일(Google)", check_holidays),
-        ("학과 게시판", lambda: check_boards(sys.argv[1] if len(sys.argv) > 1 else "boards.json")),
+        ("학과 게시판", lambda: check_boards(args.boards)),
     ]
     for name, fn in checks:
         try:
@@ -160,6 +224,12 @@ def main():
 
     lines = ["| 확인 | 결과 | 내용 |", "|---|---|---|"] + [f"| {n} | {'✅' if ok else '❌'} | {m} |" for n, ok, m in results]
     print("\n".join(lines))
+    if args.log and ctx:
+        try:
+            added = append_syllabus_log(args.log, syllabus_stats(*ctx))
+            print(("강의계획서 등록 로그 기록: " if added else "강의계획서 등록 로그 변동 없음(건너뜀): ") + args.log)
+        except OSError as e:
+            print(f"강의계획서 등록 로그 기록 실패: {type(e).__name__}: {e}", file=sys.stderr)
     summary = os.environ.get("GITHUB_STEP_SUMMARY")
     if summary:
         with open(summary, "a", encoding="utf-8") as f:
